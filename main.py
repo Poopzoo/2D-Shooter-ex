@@ -85,6 +85,10 @@ class Game:
             elif event.key == pygame.K_ESCAPE:
                 self.running = False
 
+    def lose_life(self, amount=1):
+        """생명을 amount 만큼 줄인다. max(0, ...) 로 처음부터 0 아래로 내려가지 않게 한다."""
+        self.lives = max(0, self.lives - amount)
+
     # ---------------- 갱신 ----------------
     def update(self):
         if self.game_over or self.paused:
@@ -111,12 +115,12 @@ class Game:
         self.score= self.score+len(kill_enemies_set)*SCORE_PER_ENEMY
 
         collided_enemies = pygame.sprite.spritecollide(self.player, self.enemies, True)
-        self.lives -= len(collided_enemies)
+        self.lose_life(len(collided_enemies))
 
         for enemy in list(self.enemies):
             if enemy.rect.top > HEIGHT:
                 enemy.kill()
-                self.lives -= 1
+                self.lose_life()
 
         if self.lives <= 0:
             self.end_game()
