@@ -10,9 +10,6 @@ from settings import (
 )
 from entities import Background, Player, Enemy
 
-SPAWN_ENEMY = pygame.USEREVENT + 1
-
-
 def load_high_score():
     try:
         with open(HIGHSCORE_FILE, "r") as file:
@@ -34,7 +31,6 @@ class Game:
         self.clock = pygame.time.Clock()
         self.font = pygame.font.Font(None, 32)
         self.big_font = pygame.font.Font(None, 72)
-        pygame.time.set_timer(SPAWN_ENEMY, ENEMY_SPAWN_MS)
         self.background = Background()
         self.hud_shade = pygame.Surface((WIDTH, 44), pygame.SRCALPHA)
         self.hud_shade.fill(HUD_SHADE)
@@ -55,6 +51,8 @@ class Game:
         self.lives = START_LIVES
         self.game_over = False
         self.paused = False  # True 면 일시정지 중
+        self.play_time = 0  # 게임 시간(ms). 일시정지·게임 오버·시작 화면에서는 흐르지 않음
+        self.next_spawn_time = ENEMY_SPAWN_MS  # 다음 적이 나올 게임 시간
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -63,10 +61,6 @@ class Game:
                 self.running = False
             elif self.on_title:
                 self.handle_title_event(event)
-            elif event.type == SPAWN_ENEMY and not self.game_over and not self.paused:
-                enemy = Enemy()
-                self.enemies.add(enemy)
-                self.all_sprites.add(enemy)
             elif event.type == pygame.KEYDOWN:
                 
                 if event.key == pygame.K_ESCAPE:
@@ -100,6 +94,11 @@ class Game:
         if self.on_title:
             return
 
+        self.play_time += self.clock.get_time()  # 실제로 플레이 중인 프레임만 시간이 흐름
+        while self.play_time >= self.next_spawn_time:
+            self.spawn_enemy()
+            self.next_spawn_time += ENEMY_SPAWN_MS
+
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
         self.enemies.update()
@@ -121,6 +120,20 @@ class Game:
 
         if self.lives <= 0:
             self.end_game()
+
+    def game_time(self):
+        """일시정지 중에는 멈추는 게임 시간(ms)을 돌려준다.
+
+        일정 시간마다 동작하는 기능(적 생성, 공격 간격 등)은 pygame.time.get_ticks() 대신
+        이 값을 기준으로 시간을 재야 일시정지 중에 시간이 흐르지 않는다.
+        """
+        return self.play_time
+
+    def spawn_enemy(self):
+        """적을 하나 만들어 그룹에 넣는다."""
+        enemy = Enemy()
+        self.enemies.add(enemy)
+        self.all_sprites.add(enemy)
 
     def end_game(self):
         self.game_over = True
