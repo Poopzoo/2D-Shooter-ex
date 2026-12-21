@@ -108,12 +108,6 @@ class Game:
         self.bullets.update()
         self.enemies.update()
 
-        now = pygame.time.get_ticks()
-        for enemy in self.enemies:
-            laser = enemy.try_shoot(now)
-            if laser is not None:
-                self.enemy_bullets.add(laser)
-                self.all_sprites.add(laser)
         self.enemy_bullets.update()
 
         kill_enemies_dict = pygame.sprite.groupcollide(self.bullets, self.enemies, True, True)
@@ -121,13 +115,24 @@ class Game:
         for i in kill_enemies_dict.values():
             kill_enemies_set.update(i)
 
+        # 플레이어 총알로 적 레이저를 맞혀 없앨 수 있다
+        pygame.sprite.groupcollide(self.bullets, self.enemy_bullets, True, True)
+
+        # 이번 프레임에 처치된 적은 위에서 이미 빠졌으므로 레이저를 쏘지 않는다
+        now = self.game_time()  # 일시정지 중에는 멈추는 게임 시간
+        for enemy in self.enemies:
+            laser = enemy.try_shoot(now)
+            if laser is not None:
+                self.enemy_bullets.add(laser)
+                self.all_sprites.add(laser)
+
         self.score= self.score+len(kill_enemies_set)*SCORE_PER_ENEMY
 
         collided_enemies = pygame.sprite.spritecollide(self.player, self.enemies, True)
         self.lose_life(len(collided_enemies))
 
         hit_lasers = pygame.sprite.spritecollide(self.player, self.enemy_bullets, True)
-        self.lives -= len(hit_lasers)
+        self.lose_life(len(hit_lasers))
 
         for enemy in list(self.enemies):
             if enemy.rect.top > HEIGHT:
@@ -147,7 +152,7 @@ class Game:
 
     def spawn_enemy(self):
         """적을 하나 만들어 그룹에 넣는다."""
-        enemy = Enemy()
+        enemy = Enemy(self.game_time())
         self.enemies.add(enemy)
         self.all_sprites.add(enemy)
 

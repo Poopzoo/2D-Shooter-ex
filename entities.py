@@ -93,7 +93,7 @@ class Bullet(pygame.sprite.Sprite):
 class Enemy(pygame.sprite.Sprite):
     """화면 위에서 나타나 아래로 내려오는 적. 세 종류 중 하나가 무작위로 나온다."""
 
-    def __init__(self):
+    def __init__(self, now=0):
         super().__init__()
         frame = random.choice(ENEMY_FRAMES)
         self.image = load_frame(*frame)
@@ -101,7 +101,7 @@ class Enemy(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(bottomleft=(x, 0))
         self.speed = random.randint(ENEMY_SPEED_MIN, ENEMY_SPEED_MAX)
         self.can_shoot = frame[0] == "enemy-big.png"  # 큰 적만 레이저를 쏜다
-        self.last_shot = pygame.time.get_ticks()
+        self.last_shot = now  # 생성된 게임 시간부터 발사 간격을 잰다
 
     def update(self):
         self.rect.y += self.speed
