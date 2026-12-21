@@ -104,6 +104,8 @@ class Game:
             self.spawn_enemy()
             self.next_spawn_time += ENEMY_SPAWN_MS
 
+        lives_before = self.lives  # 이번 프레임에 생명이 줄었는지 보려고 기억해 둠
+
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
         self.enemies.update()
@@ -119,14 +121,14 @@ class Game:
 
         collided_enemies = pygame.sprite.spritecollide(self.player, self.enemies, True)
         self.lose_life(len(collided_enemies))
-        if collided_enemies:
-            self.combo = 0
 
         for enemy in list(self.enemies):
             if enemy.rect.top > HEIGHT:
                 enemy.kill()
                 self.lose_life()
-                self.combo = 0
+
+        if self.lives < lives_before:  # 이유와 상관없이 생명이 줄면 콤보 초기화
+            self.combo = 0
 
         if self.lives <= 0:
             self.end_game()
